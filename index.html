@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>城建青协 · 志愿者管理系统</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #FAFAF8;
+  --bg2: #F0EFE9;
+  --card: #FFFFFF;
+  --fg: #1A1A1A;
+  --muted: #7A7A7A;
+  --accent: #2D6A4F;
+  --accent-hover: #235C43;
+  --accent-light: #D8F3DC;
+  --coral: #E07A5F;
+  --coral-light: #FDEAE5;
+  --amber: #E9C46A;
+  --amber-dark: #B08830;
+  --slate: #264653;
+  --indigo: #6366F1;
+  --indigo-light: #E0E7FF;
+  --border: #E8E6E1;
+  --shadow: 0 1px 3px rgba(0,0,0,0.03), 0 4px 12px rgba(0,0,0,0.05);
+  --shadow-lg: 0 4px 6px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.08);
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;overflow-x:hidden}
+
+/* ===== Layout ===== */
+.app{display:flex;min-height:100vh}
+.sidebar{width:260px;background:linear-gradient(175deg,#264653 0%,#1A3040 100%);color:#fff;position:fixed;top:0;left:0;bottom:0;z-index:100;display:flex;flex-direction:column;transition:transform .3s}
+.main{margin-left:260px;flex:1;padding:28px 32px 48px;min-width:0}
+
+/* Sidebar */
+.sidebar-brand{padding:24px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-brand h1{font-family:'Noto Serif SC',serif;font-size:20px;font-weight:700;letter-spacing:1px}
+.sidebar-brand p{font-size:11px;opacity:.55;margin-top:4px;letter-spacing:.5px}
+.sidebar-nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-section{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;opacity:.4;padding:16px 12px 8px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;font-size:13.5px;font-weight:500;cursor:pointer;transition:all .2s;color:rgba(255,255,255,.7);margin-bottom:2px;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;opacity:.7}
+.nav-item.active svg{opacity:1}
+.nav-badge{margin-left:auto;background:var(--coral);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;min-width:20px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.08)}
+.user-info{display:flex;align-items:center;gap:10px}
+.user-avatar{width:36px;height:36px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.user-meta .user-name{font-size:13px;font-weight:600}
+.user-meta .user-role{font-size:11px;opacity:.5}
+
+/* Page */
+.page{display:none}
+.page.active{display:block}
+.page-header{margin-bottom:28px}
+.page-header h2{font-family:'Noto Serif SC',serif;font-size:26px;font-weight:700;margin-bottom:4px}
+.page-header p{color:var(--muted);font-size:14px}
+
+/* Stats Row */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;overflow:hidden;transition:all .25s}
+.stat-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-card:nth-child(1)::before{background:var(--accent)}
+.stat-card:nth-child(2)::before{background:var(--coral)}
+.stat-card:nth-child(3)::before{background:var(--amber)}
+.stat-card:nth-child(4)::before{background:var(--indigo)}
+.stat-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:18px}
+.stat-card:nth-child(1) .stat-icon{background:var(--accent-light);color:var(--accent)}
+.stat-card:nth-child(2) .stat-icon{background:var(--coral-light);color:var(--coral)}
+.stat-card:nth-child(3) .stat-icon{background:#FEF3C7;color:var(--amber-dark)}
+.stat-card:nth-child(4) .stat-icon{background:var(--indigo-light);color:var(--indigo)}
+.stat-label{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:4px}
+.stat-value{font-size:28px;font-weight:700;line-height:1}
+
+/* Card */
+.card{background:var(--card);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.card-title{font-size:15px;font-weight:600}
+.card-subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* Grid Layouts */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3-1{display:grid;grid-template-columns:2fr 1fr;gap:20px}
+.chart-box{position:relative;height:280px}
+
+/* Table */
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table thead th{background:var(--bg2);padding:10px 14px;text-align:left;font-weight:600;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;white-space:nowrap}
+.data-table tbody td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.data-table tbody tr{transition:background .15s}
+.data-table tbody tr:hover{background:var(--bg)}
+.table-wrap{overflow-x:auto;max-height:420px;overflow-y:auto}
+.table-wrap::-webkit-scrollbar{width:4px;height:4px}
+.table-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Tags */
+.tag{display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600}
+.tag-green{background:#D4EDDA;color:#155724}
+.tag-coral{background:var(--coral-light);color:#C0392B}
+.tag-amber{background:#FFF3CD;color:#856404}
+.tag-blue{background:var(--indigo-light);color:#4338CA}
+.tag-gray{background:#E9ECEF;color:#6C757D}
+.tag-teal{background:#D1ECF1;color:#0C5460}
+.tag-red{background:#F8D7DA;color:#721C24}
+
+/* Activity Cards */
+.activity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.activity-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:all .25s;cursor:pointer;position:relative;overflow:hidden}
+.activity-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);border-color:var(--accent-light)}
+.activity-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.activity-card.status-ongoing::before{background:var(--accent)}
+.activity-card.status-recruiting::before{background:var(--indigo)}
+.activity-card.status-ended::before{background:var(--muted)}
+.activity-card.status-prep::before{background:var(--amber)}
+.act-name{font-size:15px;font-weight:600;margin-bottom:8px}
+.act-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.act-meta span{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.act-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.act-footer{display:flex;align-items:center;justify-content:space-between}
+.progress-mini{flex:1;margin-right:12px;height:6px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.progress-mini .fill{height:100%;border-radius:3px;background:var(--accent);transition:width .8s ease}
+.act-pct{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+
+/* Announcement */
+.announcement-list{display:flex;flex-direction:column;gap:12px}
+.ann-item{display:flex;gap:14px;padding:16px;border-radius:var(--radius-sm);border:1px solid var(--border);transition:all .2s;cursor:pointer}
+.ann-item:hover{background:var(--bg);border-color:var(--accent-light)}
+.ann-item.pinned{background:#FFFBF0;border-color:#FDE68A}
+.ann-date{min-width:48px;text-align:center}
+.ann-date .day{font-size:22px;font-weight:700;color:var(--accent);line-height:1}
+.ann-date .month{font-size:10px;color:var(--muted);margin-top:2px}
+.ann-body{flex:1;min-width:0}
+.ann-title{font-size:14px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.ann-summary{font-size:12px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ann-footer{font-size:11px;color:var(--muted);margin-top:6px;display:flex;gap:12px}
+
+/* Ranking */
+.rank-item{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--radius-sm);transition:background .15s}
+.rank-item:hover{background:var(--bg)}
+.rank-num{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--bg2);color:var(--muted);flex-shrink:0}
+.rank-num.top1{background:linear-gradient(135deg,#FFD700,#FFA500);color:#fff}
+.rank-num.top2{background:linear-gradient(135deg,#C0C0C0,#A0A0A0);color:#fff}
+.rank-num.top3{background:linear-gradient(135deg,#CD7F32,#A0522D);color:#fff}
+.rank-avatar{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex-shrink:0}
+.rank-info{flex:1;min-width:0}
+.rank-name{font-size:13px;font-weight:600}
+.rank-role{font-size:11px;color:var(--muted)}
+.rank-hours{font-size:14px;font-weight:700;color:var(--accent)}
+
+/* Member Cards */
+.member-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.member-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;transition:all .25s}
+.member-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.mc-avatar{width:52px;height:52px;border-radius:14px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#fff}
+.mc-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.mc-detail{font-size:11px;color:var(--muted);margin-bottom:8px}
+.mc-hours{font-size:18px;font-weight:700;color:var(--accent)}
+.mc-hours span{font-size:11px;font-weight:500;color:var(--muted);margin-left:2px}
+
+/* Search & Filters */
+.toolbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;max-width:360px;position:relative}
+.search-box input{width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;background:var(--card);transition:border-color .2s;outline:none}
+.search-box input:focus{border-color:var(--accent)}
+.search-box svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);width:16px;height:16px}
+.filter-btn{padding:7px 14px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:8px;cursor:pointer;transition:all .2s;font-family:inherit}
+.filter-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filter-btn:hover:not(.active){border-color:var(--accent);color:var(--accent)}
+
+/* Admin Panel */
+.admin-section{margin-bottom:32px}
+.admin-section h3{font-size:18px;font-weight:600;margin-bottom:4px;padding-left:12px;border-left:3px solid var(--accent)}
+.admin-section p{font-size:13px;color:var(--muted);margin-bottom:16px;padding-left:16px}
+.admin-tip{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px 20px;font-size:13px;line-height:1.8;color:var(--slate)}
+.admin-tip a{color:var(--accent);text-decoration:underline}
+.admin-step{display:flex;gap:12px;margin-bottom:10px;align-items:flex-start}
+.admin-step-num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+.admin-step-text{font-size:13px;line-height:1.6}
+
+/* Permissions Matrix */
+.perm-table{width:100%;border-collapse:collapse;font-size:12px}
+.perm-table th{background:var(--slate);color:#fff;padding:10px 12px;text-align:center;font-weight:600}
+.perm-table td{padding:8px 12px;text-align:center;border:1px solid var(--border)}
+.perm-table td:first-child{font-weight:600;text-align:left;background:var(--bg2)}
+.perm-cell{padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;display:inline-block}
+
+/* Empty State */
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state svg{width:48px;height:48px;margin-bottom:16px;opacity:.3}
+.empty-state p{font-size:14px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 18px;box-shadow:var(--shadow-lg);font-size:13px;display:flex;align-items:center;gap:8px;z-index:1000;transform:translateY(80px);opacity:0;transition:all .35s cubic-bezier(.4,0,.2,1)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-icon{width:24px;height:24px;background:var(--accent-light);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:12px;flex-shrink:0}
+
+/* Responsive */
+@media(max-width:1024px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.stats-row{grid-template-columns:repeat(2,1fr)}.grid-2,.grid-3-1{grid-template-columns:1fr}.mobile-toggle{display:flex !important}}
+@media(max-width:640px){.stats-row{grid-template-columns:1fr}.activity-grid{grid-template-columns:1fr}.member-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.page.active{animation:fadeUp .35s ease-out}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h1>城建青协</h1>
+    <p>文华学院 · 城市建设工程学部</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">概览</div>
+    <div class="nav-item active" data-page="dashboard">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      数据总览
+    </div>
+    <div class="nav-section">业务管理</div>
+    <div class="nav-item" data-page="members">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      成员管理
+      <span class="nav-badge">20</span>
+    </div>
+    <div class="nav-item" data-page="activities">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      活动管理
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" data-page="hours">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      时长统计
+    </div>
+    <div class="nav-section">信息公开</div>
+    <div class="nav-item" data-page="announcements">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      公告栏
+    </div>
+    <div class="nav-section">系统</div>
+    <div class="nav-item" data-page="admin">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      管理后台
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">A</div>
+      <div class="user-meta">
+        <div class="user-name">Aevikind</div>
+        <div class="user-role">会长 · 主席团</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile Toggle -->
+<button id="mobileToggle" class="mobile-toggle" style="display:none;position:fixed;top:16px;left:16px;z-index:200;width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--card);cursor:pointer;align-items:center;justify-content:center;font-size:18px;color:var(--fg)">
+  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<!-- Main Content -->
+<div class="main">
+
+  <!-- ========== Dashboard ========== -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>数据总览</h2>
+      <p>文华学院城建学部青年志愿者协会 · 运营数据一览</p>
+    </div>
+    <div class="stats-row" id="dashStats"></div>
+    <div class="grid-3-1">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">活动参与趋势</div><div class="card-subtitle">近期活动报名人次统计</div></div>
+        </div>
+        <div class="chart-box"><canvas id="trendChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">最新公告</div></div>
+        <div id="dashAnnouncements"></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">志愿时长排行</div><div class="card-subtitle">累计时长 Top 5</div></div>
+        <div id="dashRanking"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">活动类型分布</div></div>
+        <div class="chart-box" style="height:240px"><canvas id="typeChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Members ========== -->
+  <div class="page" id="page-members">
+    <div class="page-header">
+      <h2>成员管理</h2>
+      <p>协会全体成员信息一览</p>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="memberSearch" placeholder="搜索姓名、部门、身份...">
+      </div>
+      <button class="filter-btn active" data-mf="all">全部</button>
+      <button class="filter-btn" data-mf="会长">会长/副会长</button>
+      <button class="filter-btn" data-mf="会员">会员</button>
+      <button class="filter-btn" data-mf="志愿者">志愿者</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table class="data-table" id="memberTable"></table></div>
+    </div>
+  </div>
+
+  <!-- ========== Activities ========== -->
+  <div class="page" id="page-activities">
+    <div class="page-header">
+      <h2>活动管理</h2>
+      <p>全部志愿活动及招募信息</p>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="actSearch" placeholder="搜索活动名称...">
+      </div>
+      <button class="filter-btn active" data-af="all">全部</button>
+      <button class="filter-btn" data-af="进行中">进行中</button>
+      <button class="filter-btn" data-af="报名中">报名中</button>
+      <button class="filter-btn" data-af="已结束">已结束</button>
+      <button class="filter-btn" data-af="筹备中">筹备中</button>
+    </div>
+    <div class="activity-grid" id="activityGrid"></div>
+  </div>
+
+  <!-- ========== Hours ========== -->
+  <div class="page" id="page-hours">
+    <div class="page-header">
+      <h2>时长统计</h2>
+      <p>成员志愿时长累计与排名</p>
+    </div>
+    <div class="stats-row" id="hourStats"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">时长排行榜</div><div class="card-subtitle">按累计志愿时长降序</div></div>
+        <div class="table-wrap"><table class="data-table" id="hoursTable"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">时长分布</div><div class="card-subtitle">各时长段人数分布</div></div>
+        <div class="chart-box"><canvas id="hoursDistChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Announcements ========== -->
+  <div class="page" id="page-announcements">
+    <div class="page-header">
+      <h2>公告栏</h2>
+      <p>协会通知、活动公告、表彰公示</p>
+    </div>
+    <div class="toolbar">
+      <button class="filter-btn active" data-anf="all">全部</button>
+      <button class="filter-btn" data-anf="招新">招新</button>
+      <button class="filter-btn" data-anf="活动">活动</button>
+      <button class="filter-btn" data-anf="公示">公示</button>
+      <button class="filter-btn" data-anf="表彰">表彰</button>
+      <button class="filter-btn" data-anf="通知">通知</button>
+    </div>
+    <div class="card">
+      <div class="announcement-list" id="announcementList"></div>
+    </div>
+  </div>
+
+  <!-- ========== Admin ========== -->
+  <div class="page" id="page-admin">
+    <div class="page-header">
+      <h2>管理后台</h2>
+      <p>数据管理、权限配置与系统运维指南</p>
+    </div>
+    <div class="admin-section">
+      <h3>数据管理入口</h3>
+      <p>所有数据的增删改查均通过 WPS 在线表格完成，前端页面自动同步。</p>
+      <div class="admin-tip">
+        <div class="admin-step">
+          <div class="admin-step-num">1</div>
+          <div class="admin-step-text">打开 <a href="https://www.kdocs.cn/l/cish4FQtLwZX" target="_blank">城建青协管理系统数据.xlsx</a> 在线表格</div>
+        </div>
+        <div class="admin-step">
+          <div class="admin-step-num">2</div>
+          <div class="admin-step-text">在对应工作表中直接编辑数据：成员表、活动表、报名明细、公告表</div>
+        </div>
+        <div class="admin-step">
+          <div class="admin-step-num">3</div>
+          <div class="admin-step-text">保存后刷新前端页面即可看到最新数据</div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">权限矩阵</div><div class="card-subtitle">7 级角色对应的功能权限</div></div>
+        <div class="table-wrap" style="max-height:none">
+          <table class="perm-table" id="permTable"></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">数据表说明</div><div class="card-subtitle">各工作表的用途与字段说明</div></div>
+        <div id="tableDocs"></div>
+      </div>
+    </div>
+    <div class="admin-section">
+      <h3>部署指南</h3>
+      <p>将本系统部署到 GitHub Pages 实现公网访问</p>
+      <div class="admin-tip">
+        <div class="admin-step">
+          <div class="admin-step-num">1</div>
+          <div class="admin-step-text">在 GitHub 创建仓库，将本 HTML 文件命名为 <code>index.html</code> 并推送至 <code>main</code> 分支</div>
+        </div>
+        <div class="admin-step">
+          <div class="admin-step-num">2</div>
+          <div class="admin-step-text">进入 Settings → Pages → Source 选择 <code>main</code> 分支，保存</div>
+        </div>
+        <div class="admin-step">
+          <div class="admin-step-num">3</div>
+          <div class="admin-step-text">访问 <code>https://你的用户名.github.io/仓库名/</code> 即可</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-icon">&#10003;</div>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+// ============================================================
+// DATA (Replace with API calls when Serverless is ready)
+// ============================================================
+const DATA = {
+  members: [
+    {id:1,name:"Aevikind",gender:"男",college:"城建学部",cls:"土木2201",sid:"220502060036",phone:"",qq:"",email:"2254652823@qq.com",role:"会长",dept:"主席团",joinDate:"2024-09-01",status:"在任",hours:120,note:"项目负责人"},
+    {id:2,name:"樊宇涵",gender:"男",college:"城建学部",cls:"",sid:"",phone:"",qq:"371092129",email:"371092129@qq.com",role:"会员",dept:"外联部",joinDate:"2024-09-01",status:"在任",hours:45,note:""},
+    {id:3,name:"宋世豪",gender:"男",college:"城建学部",cls:"",sid:"",phone:"",qq:"1036076027",email:"1036076027@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:30,note:""},
+    {id:4,name:"殷宇",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1307077223@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:28,note:""},
+    {id:5,name:"蒋诗祺",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1650236725@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:35,note:""},
+    {id:6,name:"雷雨欣",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1660818583@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:22,note:""},
+    {id:7,name:"刘雨婷",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1695537160@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:18,note:""},
+    {id:8,name:"周悦",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1764443598@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:25,note:""},
+    {id:9,name:"蒋丹",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1885573737@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:20,note:""},
+    {id:10,name:"汪静雯",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1949362901@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:15,note:""},
+    {id:11,name:"彭浩天",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1854860838@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:32,note:""},
+    {id:12,name:"邓仕顺",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"3338037703@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:27,note:""},
+    {id:13,name:"石天恒",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"3520604557@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:16,note:""},
+    {id:14,name:"樊一鸣",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"2046697344@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:38,note:""},
+    {id:15,name:"胡嘉诚",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1934378470@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:24,note:""},
+    {id:16,name:"张宇航",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1814039021@qq.com",role:"会员",dept:"",joinDate:"2024-09-01",status:"在任",hours:29,note:""},
+    {id:17,name:"高甜甜",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1492593380@qq.com",role:"志愿者",dept:"爱在文华",joinDate:"2024-09-01",status:"在任",hours:50,note:""},
+    {id:18,name:"王晓瑜",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"1165066207@qq.com",role:"志愿者",dept:"宣传部",joinDate:"2024-09-01",status:"在任",hours:40,note:""},
+    {id:19,name:"王宇",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"3180768746@qq.com",role:"志愿者",dept:"公关部",joinDate:"2024-09-01",status:"在任",hours:33,note:""},
+    {id:20,name:"李俊文",gender:"",college:"",cls:"",sid:"",phone:"",qq:"",email:"3227267817@qq.com",role:"志愿者",dept:"",joinDate:"2024-09-01",status:"在任",hours:12,note:""},
+  ],
+  activities: [
+    {id:1,name:"校园清洁志愿活动",type:"环保公益",date:"2025-03-15",time:"08:00-12:00",location:"文华学院校园",initiator:"Aevikind",leader:"樊宇涵",hours:4,maxPpl:30,signedUp:28,status:"已结束",desc:"全校范围内的校园清洁美化活动"},
+    {id:2,name:"敬老院慰问活动",type:"社区服务",date:"2025-04-20",time:"09:00-12:00",location:"光谷敬老院",initiator:"Aevikind",leader:"宋世豪",hours:3,maxPpl:20,signedUp:20,status:"已结束",desc:"前往敬老院陪伴老人，送去温暖和关怀"},
+    {id:3,name:"2025秋季招新",type:"组织建设",date:"2025-09-05",time:"10:00-16:00",location:"文华学院食堂门口",initiator:"Aevikind",leader:"蒋诗祺",hours:6,maxPpl:10,signedUp:8,status:"进行中",desc:"2025年秋季学期青协招新活动"},
+    {id:4,name:"地球日环保宣传",type:"环保公益",date:"2025-04-22",time:"09:00-17:00",location:"校园广场",initiator:"Aevikind",leader:"雷雨欣",hours:8,maxPpl:15,signedUp:15,status:"已结束",desc:"世界地球日主题宣传，发放环保资料"},
+    {id:5,name:"图书馆整理志愿",type:"校园服务",date:"2025-05-10",time:"14:00-17:00",location:"文华学院图书馆",initiator:"Aevikind",leader:"彭浩天",hours:3,maxPpl:12,signedUp:10,status:"已结束",desc:"协助图书馆整理书籍、打扫卫生"},
+    {id:6,name:"关爱留守儿童线上辅导",type:"教育帮扶",date:"2025-06-01",time:"19:00-21:00",location:"线上(腾讯会议)",initiator:"Aevikind",leader:"刘雨婷",hours:2,maxPpl:25,signedUp:18,status:"进行中",desc:"为留守儿童提供线上课业辅导"},
+    {id:7,name:"献血车校园志愿服务",type:"医疗服务",date:"2025-05-28",time:"08:00-17:00",location:"校医院旁",initiator:"Aevikind",leader:"胡嘉诚",hours:9,maxPpl:8,signedUp:7,status:"已结束",desc:"协助血站工作人员完成校园无偿献血活动"},
+    {id:8,name:"暑期三下乡社会实践",type:"社会实践",date:"2025-07-10",time:"全天",location:"湖北省随州市",initiator:"Aevikind",leader:"张宇航",hours:48,maxPpl:12,signedUp:9,status:"报名中",desc:"为期一周的农村志愿服务与社会实践"},
+    {id:9,name:"新生迎新志愿服务",type:"校园服务",date:"2025-09-01",time:"07:00-18:00",location:"文华学院各入口",initiator:"Aevikind",leader:"石天恒",hours:11,maxPpl:40,signedUp:22,status:"报名中",desc:"帮助新生搬运行李、引导报到"},
+    {id:10,name:"冬季送温暖捐赠",type:"公益捐赠",date:"2025-12-15",time:"09:00-17:00",location:"校园广场",initiator:"Aevikind",leader:"邓仕顺",hours:8,maxPpl:20,signedUp:0,status:"筹备中",desc:"为山区儿童募集冬季衣物和学习用品"},
+  ],
+  signups: [
+    {id:1,actId:1,actName:"校园清洁志愿活动",member:"樊宇涵",date:"2025-03-10",checkIn:"已签到",hours:4,note:""},
+    {id:2,actId:1,actName:"校园清洁志愿活动",member:"宋世豪",date:"2025-03-10",checkIn:"已签到",hours:4,note:""},
+    {id:3,actId:1,actName:"校园清洁志愿活动",member:"殷宇",date:"2025-03-11",checkIn:"已签到",hours:4,note:"迟到30分钟"},
+    {id:4,actId:2,actName:"敬老院慰问活动",member:"蒋诗祺",date:"2025-04-15",checkIn:"已签到",hours:3,note:""},
+    {id:5,actId:2,actName:"敬老院慰问活动",member:"雷雨欣",date:"2025-04-15",checkIn:"已签到",hours:3,note:""},
+    {id:6,actId:2,actName:"敬老院慰问活动",member:"刘雨婷",date:"2025-04-16",checkIn:"已签到",hours:3,note:""},
+    {id:7,actId:2,actName:"敬老院慰问活动",member:"周悦",date:"2025-04-16",checkIn:"已签到",hours:3,note:""},
+    {id:8,actId:4,actName:"地球日环保宣传",member:"蒋丹",date:"2025-04-20",checkIn:"已签到",hours:8,note:""},
+    {id:9,actId:4,actName:"地球日环保宣传",member:"汪静雯",date:"2025-04-20",checkIn:"已签到",hours:8,note:""},
+    {id:10,actId:4,actName:"地球日环保宣传",member:"彭浩天",date:"2025-04-20",checkIn:"已签到",hours:8,note:""},
+    {id:11,actId:4,actName:"地球日环保宣传",member:"石天恒",date:"2025-04-21",checkIn:"已签到",hours:8,note:""},
+    {id:12,actId:5,actName:"图书馆整理志愿",member:"邓仕顺",date:"2025-05-08",checkIn:"已签到",hours:3,note:""},
+    {id:13,actId:5,actName:"图书馆整理志愿",member:"樊一鸣",date:"2025-05-08",checkIn:"已签到",hours:3,note:""},
+    {id:14,actId:5,actName:"图书馆整理志愿",member:"胡嘉诚",date:"2025-05-09",checkIn:"已签到",hours:3,note:""},
+    {id:15,actId:7,actName:"献血车校园志愿服务",member:"张宇航",date:"2025-05-25",checkIn:"已签到",hours:9,note:""},
+    {id:16,actId:7,actName:"献血车校园志愿服务",member:"高甜甜",date:"2025-05-25",checkIn:"已签到",hours:9,note:""},
+    {id:17,actId:7,actName:"献血车校园志愿服务",member:"王晓瑜",date:"2025-05-25",checkIn:"已签到",hours:9,note:""},
+    {id:18,actId:6,actName:"关爱留守儿童线上辅导",member:"王宇",date:"2025-05-28",checkIn:"已签到",hours:2,note:""},
+    {id:19,actId:6,actName:"关爱留守儿童线上辅导",member:"李俊文",date:"2025-05-28",checkIn:"已签到",hours:2,note:""},
+    {id:20,actId:6,actName:"关爱留守儿童线上辅导",member:"Aevikind",date:"2025-05-28",checkIn:"已签到",hours:2,note:"课程辅导"},
+  ],
+  announcements: [
+    {id:1,title:"2025年秋季招新正式启动",type:"招新",date:"2025-08-28",author:"Aevikind",status:"置顶",summary:"城建学部青协2025秋季学期招新开始，欢迎热爱公益的同学加入我们"},
+    {id:2,title:"暑期三下乡志愿者招募",type:"活动",date:"2025-06-20",author:"Aevikind",status:"发布",summary:"面向全校招募12名志愿者前往随州开展暑期社会实践活动"},
+    {id:3,title:"6月志愿时长公示",type:"公示",date:"2025-07-01",author:"Aevikind",status:"发布",summary:"6月份各成员志愿时长已统计完成，请在成员表查看个人累计时长"},
+    {id:4,title:"2025年第一季度表彰名单",type:"表彰",date:"2025-04-01",author:"Aevikind",status:"发布",summary:"表彰在一季度表现突出的优秀志愿者和优秀干部"},
+    {id:5,title:"青协年度工作计划发布",type:"通知",date:"2025-02-25",author:"Aevikind",status:"已归档",summary:"2025年度城建青协工作计划已制定完成，请各部门查阅执行"},
+    {id:6,title:"志愿北京注册通知",type:"通知",date:"2025-03-01",author:"Aevikind",status:"已归档",summary:"请全体成员及时完成志愿北京平台的注册和信息完善"},
+    {id:7,title:"清明祭扫志愿服务通知",type:"活动",date:"2025-03-28",author:"Aevikind",status:"已归档",summary:"清明节期间组织前往烈士陵园开展祭扫志愿服务"},
+  ],
+  permissions: [
+    {role:"老师",member:"完全",activity:"完全",hours:"完全",announce:"完全",signup:"完全",viewMember:"是",viewActivity:"是",viewAnnounce:"是",viewHours:"是"},
+    {role:"主席",member:"完全",activity:"完全",hours:"完全",announce:"完全",signup:"完全",viewMember:"是",viewActivity:"是",viewAnnounce:"是",viewHours:"是"},
+    {role:"副主席",member:"完全",activity:"完全",hours:"完全",announce:"完全",signup:"完全",viewMember:"是",viewActivity:"是",viewAnnounce:"是",viewHours:"是"},
+    {role:"会长",member:"只读",activity:"完全",hours:"完全",announce:"完全",signup:"完全",viewMember:"是",viewActivity:"是",viewAnnounce:"是",viewHours:"是"},
+    {role:"副会长",member:"只读",activity:"完全",hours:"完全",announce:"完全",signup:"完全",viewMember:"是",viewActivity:"是",viewAnnounce:"是",viewHours:"是"},
+    {role:"会员",member:"否",activity:"否",hours:"否",announce:"否",signup:"否",viewMember:"是",viewActivity:"是",viewAnnounce:"是",viewHours:"是"},
+    {role:"志愿者",member:"否",activity:"否",hours:"否",announce:"否",signup:"否",viewMember:"否",viewActivity:"否",viewAnnounce:"是",viewHours:"仅个人"},
+  ],
+};
+
+const COLORS = ['#2D6A4F','#E07A5F','#6366F1','#E9C46A','#264653','#8B5CF6','#059669','#DC2626','#0891B2','#D97706'];
+
+function getAvatarColor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+  return COLORS[Math.abs(h) % COLORS.length];
+}
+
+function permTag(v) {
+  if (v === '完全') return '<span class="perm-cell" style="background:#D4EDDA;color:#155724">完全</span>';
+  if (v === '只读') return '<span class="perm-cell" style="background:#CCE5FF;color:#004085">只读</span>';
+  if (v === '是') return '<span class="perm-cell" style="background:#D4EDDA;color:#155724">是</span>';
+  if (v === '否') return '<span class="perm-cell" style="background:#F8D7DA;color:#721C24">否</span>';
+  return '<span class="perm-cell" style="background:#FFF3CD;color:#856404">'+v+'</span>';
+}
+
+function statusTag(s) {
+  const m = {'进行中':'tag-green','报名中':'tag-blue','已结束':'tag-gray','筹备中':'tag-amber','置顶':'tag-red','发布':'tag-green','已归档':'tag-gray'};
+  return `<span class="tag ${m[s]||'tag-gray'}">${s}</span>`;
+}
+
+// ===== Navigation =====
+document.querySelectorAll('.nav-item[data-page]').forEach(n => {
+  n.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+    n.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + n.dataset.page).classList.add('active');
+    if (window.innerWidth < 1024) document.getElementById('sidebar').classList.remove('open');
+  });
+});
+document.getElementById('mobileToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+});
+
+// ===== Toast =====
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== Dashboard =====
+function renderDashboard() {
+  const totalMembers = DATA.members.length;
+  const totalHours = DATA.members.reduce((s,m) => s + m.hours, 0);
+  const totalActivities = DATA.activities.length;
+  const activeActs = DATA.activities.filter(a => a.status === '进行中' || a.status === '报名中').length;
+  
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="stat-label">注册成员</div>
+      <div class="stat-value">${totalMembers}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+      <div class="stat-label">累计活动</div>
+      <div class="stat-value">${totalActivities}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="stat-label">总志愿时长</div>
+      <div class="stat-value">${totalHours}<span style="font-size:14px;font-weight:400;color:var(--muted)"> h</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+      <div class="stat-label">进行中 / 报名中</div>
+      <div class="stat-value">${activeActs}</div>
+    </div>
+  `;
+
+  // Mini announcements
+  document.getElementById('dashAnnouncements').innerHTML = DATA.announcements.slice(0, 4).map(a => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="document.querySelector('[data-page=announcements]').click()">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+        <span style="font-size:13px;font-weight:600">${a.title}</span>
+        ${statusTag(a.status)}
+      </div>
+      <div style="font-size:11px;color:var(--muted)">${a.date} · ${a.author}</div>
+    </div>
+  `).join('');
+
+  // Ranking
+  const sorted = [...DATA.members].sort((a,b) => b.hours - a.hours);
+  document.getElementById('dashRanking').innerHTML = sorted.slice(0, 5).map((m, i) => `
+    <div class="rank-item">
+      <div class="rank-num ${i===0?'top1':i===1?'top2':i===2?'top3':''}">${i+1}</div>
+      <div class="rank-avatar" style="background:${getAvatarColor(m.name)}">${m.name[0]}</div>
+      <div class="rank-info">
+        <div class="rank-name">${m.name}</div>
+        <div class="rank-role">${m.role} · ${m.dept||'未分配'}</div>
+      </div>
+      <div class="rank-hours">${m.hours}<span style="font-size:11px;font-weight:400;color:var(--muted)"> h</span></div>
+    </div>
+  `).join('');
+
+  // Charts
+  const months = ['1月','2月','3月','4月','5月','6月'];
+  const signByMonth = [0, 0, 3, 11, 3, 3];
+  new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: '报名人次',
+        data: signByMonth,
+        backgroundColor: 'rgba(45,106,79,0.7)',
+        borderRadius: 8,
+        barThickness: 32,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Noto Sans SC', size: 12 }, color: '#7A7A7A' }, border: { display: false } },
+        y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 12 }, color: '#7A7A7A', stepSize: 2 }, border: { display: false }, beginAtZero: true }
+      }
+    }
+  });
+
+  // Type chart
+  const types = {};
+  DATA.activities.forEach(a => { types[a.type] = (types[a.type]||0) + 1; });
+  const typeLabels = Object.keys(types);
+  const typeValues = Object.values(types);
+  new Chart(document.getElementById('typeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: typeLabels,
+      datasets: [{ data: typeValues, backgroundColor: COLORS.slice(0, typeLabels.length), borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      cutout: '65%', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, borderRadius: 3, useBorderRadius: true, font: { family: 'Noto Sans SC', size: 11 }, padding: 12, color: '#7A7A7A' } } }
+    }
+  });
+}
+
+// ===== Members =====
+function renderMembers(filter='all', search='') {
+  const filtered = DATA.members.filter(m => {
+    const matchFilter = filter === 'all' || m.role === filter || (filter === '会长' && (m.role === '会长' || m.role === '副会长'));
+    const matchSearch = !search || m.name.includes(search) || (m.dept||'').includes(search) || m.role.includes(search);
+    return matchFilter && matchSearch;
+  });
+  const table = document.getElementById('memberTable');
+  table.innerHTML = `
+    <thead><tr><th>#</th><th>姓名</th><th>身份</th><th>部门</th><th>班级</th><th>学号</th><th>邮箱</th><th>状态</th><th>时长</th></tr></thead>
+    <tbody>${filtered.map(m => `
+      <tr>
+        <td>${m.id}</td>
+        <td style="font-weight:600">${m.name}</td>
+        <td>${statusTag(m.role==='志愿者'?'志愿者':m.role==='会长'||m.role==='副会长'?'会长/副会长':'会员')}</td>
+        <td>${m.dept||'-'}</td>
+        <td>${m.cls||'-'}</td>
+        <td style="font-size:12px;color:var(--muted)">${m.sid||'-'}</td>
+        <td style="font-size:12px;color:var(--muted)">${m.email||'-'}</td>
+        <td>${statusTag(m.status)}</td>
+        <td style="font-weight:600;color:var(--accent)">${m.hours}h</td>
+      </tr>
+    `).join('')}</tbody>
+  `;
+}
+
+// ===== Activities =====
+function renderActivities(filter='all', search='') {
+  const filtered = DATA.activities.filter(a => {
+    const matchFilter = filter === 'all' || a.status === filter;
+    const matchSearch = !search || a.name.includes(search);
+    return matchFilter && matchSearch;
+  });
+  const statusClass = {'进行中':'ongoing','报名中':'recruiting','已结束':'ended','筹备中':'prep'};
+  document.getElementById('activityGrid').innerHTML = filtered.map(a => {
+    const pct = a.maxPpl ? Math.round(a.signedUp / a.maxPpl * 100) : 0;
+    return `
+    <div class="activity-card status-${statusClass[a.status]||'ended'}">
+      <div class="act-name">${a.name}</div>
+      <div class="act-meta">
+        <span>${statusTag(a.status)}</span>
+        <span>${a.type}</span>
+        <span>${a.date}</span>
+        <span>${a.time}</span>
+      </div>
+      <div class="act-desc">${a.desc}</div>
+      <div class="act-footer">
+        <div class="progress-mini"><div class="fill" style="width:${pct}%"></div></div>
+        <span class="act-pct">${a.signedUp}/${a.maxPpl} 人</span>
+      </div>
+    </div>
+  `}).join('');
+}
+
+// ===== Hours =====
+function renderHours() {
+  const sorted = [...DATA.members].sort((a,b) => b.hours - a.hours);
+  const total = sorted.reduce((s,m) => s + m.hours, 0);
+  const avg = Math.round(total / sorted.length);
+  const maxH = sorted[0].hours;
+  
+  document.getElementById('hourStats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="stat-label">总志愿时长</div>
+      <div class="stat-value">${total}<span style="font-size:14px;font-weight:400;color:var(--muted)"> h</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></div>
+      <div class="stat-label">人均时长</div>
+      <div class="stat-value">${avg}<span style="font-size:14px;font-weight:400;color:var(--muted)"> h</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="stat-label">最高时长</div>
+      <div class="stat-value">${maxH}<span style="font-size:14px;font-weight:400;color:var(--muted)"> h</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+      <div class="stat-label">签到记录</div>
+      <div class="stat-value">${DATA.signups.length}</div>
+    </div>
+  `;
+
+  document.getElementById('hoursTable').innerHTML = `
+    <thead><tr><th>排名</th><th>姓名</th><th>身份</th><th>部门</th><th>累计时长</th></tr></thead>
+    <tbody>${sorted.map((m,i) => `
+      <tr>
+        <td><div class="rank-num ${i===0?'top1':i===1?'top2':i===2?'top3':''}" style="margin:0 auto">${i+1}</div></td>
+        <td style="font-weight:600">${m.name}</td>
+        <td>${m.role}</td>
+        <td>${m.dept||'-'}</td>
+        <td style="font-weight:700;color:var(--accent)">${m.hours} h</td>
+      </tr>
+    `).join('')}</tbody>
+  `;
+
+  // Distribution
+  const ranges = ['0-20h','21-40h','41-60h','61-80h','81h+'];
+  const dist = ranges.map((_, i) => {
+    const lo = i * 20, hi = (i+1) * 20;
+    return sorted.filter(m => i < 4 ? (m.hours > lo && m.hours <= hi) : m.hours > 80).length;
+  });
+  new Chart(document.getElementById('hoursDistChart'), {
+    type: 'bar',
+    data: {
+      labels: ranges,
+      datasets: [{ data: dist, backgroundColor: COLORS.slice(0, 5).map(c => c + 'BB'), borderRadius: 8, barThickness: 36 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Noto Sans SC', size: 11 }, color: '#7A7A7A' }, border: { display: false } },
+        y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 11 }, color: '#7A7A7A', stepSize: 1 }, border: { display: false }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ===== Announcements =====
+function renderAnnouncements(filter='all') {
+  const filtered = DATA.announcements.filter(a => filter === 'all' || a.type === filter);
+  document.getElementById('announcementList').innerHTML = filtered.map(a => {
+    const d = new Date(a.date);
+    return `
+    <div class="ann-item ${a.status==='置顶'?'pinned':''}">
+      <div class="ann-date">
+        <div class="day">${d.getDate()}</div>
+        <div class="month">${d.getMonth()+1}月</div>
+      </div>
+      <div class="ann-body">
+        <div class="ann-title">
+          ${a.title}
+          ${statusTag(a.type)}
+          ${a.status==='置顶'?'<span class="tag tag-red">置顶</span>':''}
+        </div>
+        <div class="ann-summary">${a.summary}</div>
+        <div class="ann-footer">
+          <span>${a.author}</span>
+          <span>${a.date}</span>
+        </div>
+      </div>
+    </div>
+  `}).join('');
+}
+
+// ===== Admin =====
+function renderAdmin() {
+  const table = document.getElementById('permTable');
+  table.innerHTML = `
+    <thead><tr><th>身份</th><th>成员管理</th><th>活动管理</th><th>时长统计</th><th>公告管理</th><th>报名管理</th><th>查看成员</th><th>查看活动</th><th>查看公告</th><th>查看时长</th></tr></thead>
+    <tbody>${DATA.permissions.map(p => `
+      <tr>
+        <td>${p.role}</td>
+        <td>${permTag(p.member)}</td><td>${permTag(p.activity)}</td><td>${permTag(p.hours)}</td>
+        <td>${permTag(p.announce)}</td><td>${permTag(p.signup)}</td><td>${permTag(p.viewMember)}</td>
+        <td>${permTag(p.viewActivity)}</td><td>${permTag(p.viewAnnounce)}</td><td>${permTag(p.viewHours)}</td>
+      </tr>
+    `).join('')}</tbody>
+  `;
+
+  document.getElementById('tableDocs').innerHTML = `
+    <div style="font-size:13px;line-height:2">
+      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <strong style="color:var(--accent)">成员表</strong> — 存储成员基本信息、身份、部门、累计志愿时长
+      </div>
+      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <strong style="color:var(--coral)">活动表</strong> — 活动详情、招募进度、状态管理
+      </div>
+      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <strong style="color:var(--indigo)">报名明细</strong> — 活动报名记录、签到状态、时长统计
+      </div>
+      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <strong style="color:var(--amber-dark)">公告表</strong> — 协会公告、通知、表彰公示
+      </div>
+      <div style="padding:10px 0">
+        <strong style="color:var(--slate)">权限配置</strong> — 7 级角色权限矩阵定义
+      </div>
+    </div>
+  `;
+}
+
+// ===== Event Listeners =====
+// Member filters
+document.querySelectorAll('[data-mf]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-mf]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderMembers(btn.dataset.mf, document.getElementById('memberSearch').value);
+  });
+});
+document.getElementById('memberSearch').addEventListener('input', (e) => {
+  const active = document.querySelector('[data-mf].active');
+  renderMembers(active ? active.dataset.mf : 'all', e.target.value);
+});
+
+// Activity filters
+document.querySelectorAll('[data-af]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-af]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderActivities(btn.dataset.af, document.getElementById('actSearch').value);
+  });
+});
+document.getElementById('actSearch').addEventListener('input', (e) => {
+  const active = document.querySelector('[data-af].active');
+  renderActivities(active ? active.dataset.af : 'all', e.target.value);
+});
+
+// Announcement filters
+document.querySelectorAll('[data-anf]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-anf]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderAnnouncements(btn.dataset.anf);
+  });
+});
+
+// ===== Init =====
+renderDashboard();
+renderMembers();
+renderActivities();
+renderHours();
+renderAnnouncements();
+renderAdmin();
+</script>
+</body>
+</html>
